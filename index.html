@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>巷 · 宝藏地点打卡地图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, sans-serif;
+            background: #f0f2f5;
+            padding: 15px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h2 {
+            color: #1a2a3a;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        h2:before {
+            content: "📍";
+            font-size: 28px;
+        }
+        .main-panel {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .sidebar {
+            width: 320px;
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            height: fit-content;
+        }
+        .map-container {
+            flex: 1;
+            min-width: 500px;
+        }
+        #map {
+            width: 100%;
+            height: 550px;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            background: #e9f0f5;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            color: #5a6874;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #00afec;
+            box-shadow: 0 0 0 2px rgba(0,175,236,0.1);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        button {
+            background: #00afec;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            margin-top: 5px;
+        }
+        button:hover {
+            background: #0095d0;
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: #f0f2f5;
+            color: #2c3e50;
+            border: 1px solid #ddd;
+            margin-top: 10px;
+        }
+        .btn-outline:hover {
+            background: #e4e7eb;
+            transform: none;
+        }
+        .search-section {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .points-list {
+            margin-top: 20px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        .points-list h4 {
+            font-size: 14px;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .point-item {
+            background: #f8f9fc;
+            padding: 10px 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            border-left: 3px solid #00afec;
+        }
+        .point-item:hover {
+            background: #eef2fa;
+            transform: translateX(3px);
+        }
+        .point-name {
+            font-weight: 600;
+            color: #1e2f3e;
+            font-size: 14px;
+        }
+        .point-desc {
+            font-size: 12px;
+            color: #7a8793;
+            margin-top: 4px;
+            word-break: break-word;
+        }
+        .point-coord {
+            font-size: 10px;
+            color: #9aa6b2;
+            margin-top: 4px;
+        }
+        .delete-btn {
+            float: right;
+            background: none;
+            border: none;
+            color: #e74c3c;
+            font-size: 12px;
+            cursor: pointer;
+            width: auto;
+            padding: 2px 8px;
+            margin-top: -2px;
+        }
+        .delete-btn:hover {
+            background: rgba(231,76,60,0.1);
+            transform: none;
+        }
+        .status {
+            font-size: 12px;
+            color: #00afec;
+            margin-top: 10px;
+            text-align: center;
+        }
+        hr {
+            margin: 15px 0;
+            border: none;
+            border-top: 1px solid #eee;
+        }
+        @media (max-width: 900px) {
+            .sidebar { width: 100%; }
+            .map-container { min-width: auto; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>巷 · 宝藏地点打卡地图</h2>
+    <div class="main-panel">
+        <div class="sidebar">
+            <div class="search-section">
+                <div class="form-group">
+                    <label>🔍 搜索地点</label>
+                    <input type="text" id="searchInput" placeholder="例如：故宫、三里屯、西湖...">
+                    <button id="searchBtn">📍 搜索并移动地图</button>
+                </div>
+                <button id="myLocationBtn" class="btn-outline">📍 我的位置</button>
+            </div>
+            
+            <div class="form-group">
+                <label>📌 新增宝藏地点</label>
+                <input type="text" id="pointName" placeholder="地点名称 *">
+                <textarea id="pointDesc" placeholder="写点介绍（推荐理由、拍照Tips等）"></textarea>
+                <button onclick="addCurrentPoint()">✨ 添加当前地图中心点为宝藏</button>
+                <div class="status" id="statusMsg">💡 移动地图，中心点即为添加位置</div>
+            </div>
+            
+            <div class="points-list">
+                <h4>🏆 我的宝藏清单 <span id="pointCount">0</span></h4>
+                <div id="pointsListContainer">
+                    <div style="color:#aaa; text-align:center; padding:20px;">暂无宝藏，先添加一个吧~</div>
+                </div>
+                <button id="clearAllBtn" class="btn-outline" style="margin-top:10px;">🗑️ 清空所有宝藏</button>
+            </div>
+        </div>
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== 您的新密钥配置 ==========
+    const AMAP_KEY = '8b7d43215fc6d4ce085ad583dcaede3c';
+    const SECURITY_CODE = 'd9220689903515df8d0cfa340d5b2397';
+    
+    // 【关键】高德 v2.0 安全密钥配置 - 解决地图空白
+    window._AMapSecurityConfig = {
+        securityJsCode: SECURITY_CODE,
+    };
+    // ====================================
+    
+    let map = null;
+    let geocoder = null;
+    let markers = [];
+    let pointsData = [];
+    
+    // 从localStorage加载数据
+    function loadPointsFromStorage() {
+        const saved = localStorage.getItem('treasurePoints_v2');
+        if (saved) {
+            try {
+                pointsData = JSON.parse(saved);
+            } catch(e) { pointsData = []; }
+        } else {
+            // 示例数据（北京天安门附近）
+            pointsData = [
+                { id: Date.now()+1, name: "胡同咖啡馆", desc: "藏在巷子里的手冲咖啡，安静治愈", lng: 116.397428, lat: 39.90923 },
+                { id: Date.now()+2, name: "天台观景台", desc: "俯瞰城市日落，绝美出片", lng: 116.407526, lat: 39.90403 }
+            ];
+        }
+        updatePointsList();
+        renderMarkers();
+    }
+    
+    function savePointsToStorage() {
+        localStorage.setItem('treasurePoints_v2', JSON.stringify(pointsData));
+        document.getElementById('pointCount').innerText = pointsData.length;
+    }
+    
+    function renderMarkers() {
+        if (!map) return;
+        markers.forEach(m => map.remove(m));
+        markers = [];
+        
+        pointsData.forEach(point => {
+            const marker = new AMap.Marker({
+                position: [point.lng, point.lat],
+                title: point.name,
+                icon: 'https://webapi.amap.com/theme/v1.3/markers/n/mark_red.png',
+                offset: new AMap.Pixel(-12, -30),
+                extData: point.id
+            });
+            
+            const content = `
+                <div style="padding:8px 12px; max-width:220px;">
+                    <strong>📍 ${escapeHtml(point.name)}</strong><br>
+                    <span style="font-size:12px; color:#666;">${escapeHtml(point.desc) || '暂无介绍'}</span><br>
+                    <button onclick="window.locateToPoint(${point.lng}, ${point.lat})" style="margin-top:6px; padding:4px 10px; font-size:11px; background:#00afec; border:none; border-radius:4px; color:white; cursor:pointer;">🗺️ 查看位置</button>
+                    <button onclick="window.deletePointById(${point.id})" style="margin-top:6px; margin-left:5px; padding:4px 10px; font-size:11px; background:#e74c3c; border:none; border-radius:4px; color:white; cursor:pointer;">🗑️ 删除</button>
+                </div>
+            `;
+            const infoWindow = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -30) });
+            marker.on('click', () => {
+                infoWindow.setContent(content);
+                infoWindow.open(map, [point.lng, point.lat]);
+            });
+            
+            map.add(marker);
+            markers.push(marker);
+        });
+        savePointsToStorage();
+        updatePointsList();
+    }
+    
+    function updatePointsList() {
+        const container = document.getElementById('pointsListContainer');
+        document.getElementById('pointCount').innerText = pointsData.length;
+        
+        if (pointsData.length === 0) {
+            container.innerHTML = '<div style="color:#aaa; text-align:center; padding:20px;">暂无宝藏，添加一个吧~</div>';
+            return;
+        }
+        
+        let html = '';
+        pointsData.forEach(point => {
+            html += `
+                <div class="point-item" onclick="window.locateToPoint(${point.lng}, ${point.lat})">
+                    <span class="delete-btn" onclick="event.stopPropagation(); window.deletePointById(${point.id})">✖️</span>
+                    <div class="point-name">📍 ${escapeHtml(point.name)}</div>
+                    <div class="point-desc">${escapeHtml(point.desc) || '暂无介绍'}</div>
+                    <div class="point-coord">${point.lng.toFixed(4)}, ${point.lat.toFixed(4)}</div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+    
+    function addTreasurePoint(name, desc, lng, lat) {
+        if (!name || name.trim() === '') {
+            document.getElementById('statusMsg').innerHTML = '⚠️ 请填写地点名称';
+            return false;
+        }
+        const newPoint = {
+            id: Date.now(),
+            name: name.trim(),
+            desc: desc.trim() || '用户推荐的宝藏地点',
+            lng: lng,
+            lat: lat
+        };
+        pointsData.push(newPoint);
+        renderMarkers();
+        document.getElementById('statusMsg').innerHTML = '✅ 宝藏添加成功！';
+        setTimeout(() => {
+            if (document.getElementById('statusMsg').innerHTML.includes('成功')) {
+                document.getElementById('statusMsg').innerHTML = '💡 移动地图，中心点即为添加位置';
+            }
+        }, 2000);
+        document.getElementById('pointName').value = '';
+        document.getElementById('pointDesc').value = '';
+        return true;
+    }
+    
+    function addCurrentPoint() {
+        if (!map) return;
+        const center = map.getCenter();
+        const name = document.getElementById('pointName').value;
+        const desc = document.getElementById('pointDesc').value;
+        if (!name) {
+            alert('请填写地点名称');
+            return;
+        }
+        addTreasurePoint(name, desc, center.getLng(), center.getLat());
+    }
+    
+    window.locateToPoint = function(lng, lat) {
+        if (!map) return;
+        map.setCenter([lng, lat]);
+        map.setZoom(16);
+        document.getElementById('statusMsg').innerHTML = '📍 已定位到宝藏地点';
+        setTimeout(() => {
+            document.getElementById('statusMsg').innerHTML = '💡 移动地图，中心点即为添加位置';
+        }, 2000);
+    };
+    
+    window.deletePointById = function(id) {
+        pointsData = pointsData.filter(p => p.id !== id);
+        renderMarkers();
+        document.getElementById('statusMsg').innerHTML = '🗑️ 已删除一个宝藏';
+        setTimeout(() => {
+            document.getElementById('statusMsg').innerHTML = '💡 移动地图，中心点即为添加位置';
+        }, 1500);
+    };
+    
+    function clearAllPoints() {
+        if (confirm('确定要清空所有宝藏地点吗？')) {
+            pointsData = [];
+            renderMarkers();
+            document.getElementById('statusMsg').innerHTML = '✨ 已清空所有宝藏';
+        }
+    }
+    
+    function searchPlaceAndMove() {
+        if (!geocoder) {
+            geocoder = new AMap.Geocoder({ city: "全国" });
+        }
+        const keyword = document.getElementById('searchInput').value.trim();
+        if (!keyword) {
+            alert('请输入地点名称');
+            return;
+        }
+        geocoder.getLocation(keyword, (status, result) => {
+            if (status === 'complete' && result.geocodes && result.geocodes.length > 0) {
+                const loc = result.geocodes[0].location;
+                map.setCenter([loc.lng, loc.lat]);
+                map.setZoom(15);
+                document.getElementById('statusMsg').innerHTML = `📍 已定位到：${keyword}`;
+                setTimeout(() => {
+                    document.getElementById('statusMsg').innerHTML = '💡 移动地图，中心点即为添加位置';
+                }, 2000);
+            } else {
+                alert('未找到该地点，尝试更精确的名称');
+            }
+        });
+    }
+    
+    function getMyLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lng = position.coords.longitude;
+                    const lat = position.coords.latitude;
+                    map.setCenter([lng, lat]);
+                    map.setZoom(16);
+                    new AMap.Marker({
+                        position: [lng, lat],
+                        map: map,
+                        icon: 'https://webapi.amap.com/theme/v1.3/markers/n/mark_blue.png',
+                        title: '我的位置'
+                    });
+                    document.getElementById('statusMsg').innerHTML = '📍 已移动到你的位置';
+                },
+                () => {
+                    alert('定位失败，请检查权限');
+                }
+            );
+        } else {
+            alert('浏览器不支持定位');
+        }
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // 初始化地图
+    function initMap() {
+        map = new AMap.Map('map', {
+            zoom: 13,
+            center: [116.397428, 39.90923],
+            resizeEnable: true
+        });
+        
+        geocoder = new AMap.Geocoder({ city: "全国" });
+        
+        loadPointsFromStorage();
+        
+        document.getElementById('searchBtn').addEventListener('click', searchPlaceAndMove);
+        document.getElementById('myLocationBtn').addEventListener('click', getMyLocation);
+        document.getElementById('clearAllBtn').addEventListener('click', clearAllPoints);
+        
+        map.on('moveend', () => {
+            const center = map.getCenter();
+            document.getElementById('statusMsg').innerHTML = `📍 当前中心点: ${center.getLng().toFixed(4)}, ${center.getLat().toFixed(4)}`;
+            setTimeout(() => {
+                if (document.getElementById('statusMsg').innerHTML.includes('中心点')) {
+                    document.getElementById('statusMsg').innerHTML = '💡 移动地图，中心点即为添加位置';
+                }
+            }, 2500);
+        });
+        
+        document.getElementById('statusMsg').innerHTML = '✅ 地图加载成功！移动地图或搜索地点';
+    }
+    
+    // 加载高德地图
+    function loadAMap() {
+        const script = document.createElement('script');
+        script.src = `https://webapi.amap.com/maps?v=2.0&key=${AMAP_KEY}&plugin=AMap.Geocoder`;
+        script.onload = () => {
+            initMap();
+        };
+        script.onerror = () => {
+            document.getElementById('map').innerHTML = '<div style="padding:40px;text-align:center;color:#555;">地图加载失败，请检查网络或密钥配置</div>';
+            document.getElementById('statusMsg').innerHTML = '❌ 地图加载失败';
+        };
+        document.head.appendChild(script);
+    }
+    
+    window.addCurrentPoint = addCurrentPoint;
+    
+    loadAMap();
+</script>
+</body>
+</html>
